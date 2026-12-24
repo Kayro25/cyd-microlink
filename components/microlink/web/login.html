@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MicroLink &mdash; Sign in</title>
+<style>
+:root{
+  --bg:#080b10;--surface:#0f141c;--surface-2:#151c27;
+  --border:#232d3b;--border-hover:#314054;
+  --accent:#3b82f6;--accent-hover:#2563eb;--accent-ring:rgba(59,130,246,.28);
+  --ink:#e7edf5;--muted:#8696ab;--dim:#556377;
+  --err:#ef4444;--err-bg:rgba(239,68,68,.12);--err-bd:rgba(239,68,68,.35);
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:var(--font-sans);background:var(--bg);color:var(--ink);
+  min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;
+  padding:20px;-webkit-font-smoothing:antialiased;
+}
+.shell{width:100%;max-width:392px}
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:12px;padding:30px 26px;
+}
+.brand{display:flex;align-items:center;gap:12px;margin-bottom:24px}
+.mark{
+  width:38px;height:38px;border-radius:9px;flex-shrink:0;
+  background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.42);
+  display:flex;align-items:center;justify-content:center;color:var(--accent);
+}
+.brand h1{font-size:1.25rem;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.brand p{font-size:.82rem;color:var(--muted);margin-top:2px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:.8rem;font-weight:500;color:var(--muted);margin-bottom:6px}
+.pw-wrap{position:relative}
+input[type=text],input[type=password]{
+  width:100%;padding:10px 12px;background:var(--surface-2);
+  border:1px solid var(--border);color:var(--ink);border-radius:8px;
+  font-size:.93rem;font-family:inherit;
+  transition:border-color 140ms var(--ease-out),box-shadow 140ms var(--ease-out);
+}
+.pw-wrap input{padding-right:58px}
+input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+.pw-toggle{
+  position:absolute;right:6px;top:50%;transform:translateY(-50%);
+  background:transparent;border:none;color:var(--muted);
+  font-size:.78rem;font-weight:600;padding:5px 8px;border-radius:6px;cursor:pointer;
+  transition:color 140ms var(--ease-out),background-color 140ms var(--ease-out);
+}
+@media(hover:hover) and (pointer:fine){
+  .pw-toggle:hover{color:var(--ink);background:rgba(255,255,255,.05)}
+  .btn:hover:not(:disabled){background:var(--accent-hover)}
+}
+.pw-toggle:focus-visible,.btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn{
+  width:100%;padding:11px 16px;margin-top:6px;border:none;border-radius:8px;
+  background:var(--accent);color:#fff;font-size:.93rem;font-weight:600;
+  font-family:inherit;cursor:pointer;
+  transition:background-color 140ms var(--ease-out),transform 120ms var(--ease-out),opacity 140ms var(--ease-out);
+}
+.btn:active:not(:disabled){transform:scale(.98)}
+.btn:disabled{opacity:.6;cursor:not-allowed}
+.err{
+  display:none;margin-top:14px;padding:10px 12px;border-radius:8px;
+  font-size:.83rem;line-height:1.4;
+  background:var(--err-bg);border:1px solid var(--err-bd);color:#fca5a5;
+}
+.err.show{display:block}
+.note{
+  margin-top:16px;text-align:center;font-size:.76rem;color:var(--dim);line-height:1.45;
+}
+@media(prefers-reduced-motion:reduce){
+  *{transition-duration:0ms!important}
+}
+</style>
+</head>
+<body>
+<main class="shell">
+  <section class="card" aria-labelledby="loginTitle">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="2.5"/><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/>
+          <path d="M10.7 7.1 6.8 15.3M13.3 7.1l3.9 8.2M8 17.5h8"/>
+        </svg>
+      </div>
+      <div>
+        <h1 id="loginTitle">MicroLink</h1>
+        <p>Device administration</p>
+      </div>
+    </div>
+
+    <form id="loginForm" autocomplete="on" novalidate>
+      <div class="field">
+        <label for="user">Username</label>
+        <input id="user" name="username" type="text" value="admin" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="pass">Password</label>
+        <div class="pw-wrap">
+          <input id="pass" name="password" type="password" autocomplete="current-password" placeholder="Enter admin password" autofocus required>
+          <button type="button" class="pw-toggle" id="pwToggle" aria-label="Show password">Show</button>
+        </div>
+      </div>
+      <button type="submit" class="btn" id="submitBtn">Sign in</button>
+      <div class="err" id="errBox" role="alert"></div>
+    </form>
+  </section>
+  <p class="note">Sessions expire after 10 minutes of inactivity. Five failed attempts trigger a 60-second lockout.</p>
+</main>
+<script>
+const form=document.getElementById('loginForm');
+const userEl=document.getElementById('user');
+const passEl=document.getElementById('pass');
+const btn=document.getElementById('submitBtn');
+const errBox=document.getElementById('errBox');
+const toggle=document.getElementById('pwToggle');
+let lockTimer=null;
+
+toggle.addEventListener('click',()=>{
+  const show=passEl.type==='password';
+  passEl.type=show?'text':'password';
+  toggle.textContent=show?'Hide':'Show';
+  toggle.setAttribute('aria-label',show?'Hide password':'Show password');
+  passEl.focus();
+});
+
+function showErr(msg){errBox.textContent=msg;errBox.className='err show';}
+function clearErr(){errBox.textContent='';errBox.className='err';}
+
+function startLockCountdown(secs){
+  if(lockTimer)clearInterval(lockTimer);
+  let left=Math.max(1,secs|0);
+  btn.disabled=true;
+  const tick=()=>{
+    if(left<=0){
+      clearInterval(lockTimer);lockTimer=null;
+      btn.disabled=false;btn.textContent='Sign in';clearErr();return;
+    }
+    showErr('Too many failed attempts. Wait '+left+'s before trying again.');
+    btn.textContent='Locked ('+left+'s)';
+    left--;
+  };
+  tick();
+  lockTimer=setInterval(tick,1000);
+}
+
+form.addEventListener('submit',async(e)=>{
+  e.preventDefault();
+  if(lockTimer)return;
+  clearErr();
+  const username=userEl.value.trim();
+  const password=passEl.value;
+  if(!username||!password){showErr('Enter both username and password.');return;}
+  btn.disabled=true;btn.textContent='Signing in\u2026';
+  try{
+    const r=await fetch('/api/login',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({username,password})
+    });
+    let d={};try{d=await r.json();}catch(_){}
+    if(r.ok&&d.ok){location.replace('/');return;}
+    if(r.status===429){startLockCountdown(d.retry_after||60);return;}
+    if(r.status===401){
+      showErr(d.error||'Invalid username or password.');
+      passEl.value='';passEl.focus();
+    }else{
+      showErr(d.error||'Authentication failed (HTTP '+r.status+').');
+    }
+  }catch(_){
+    showErr('Could not reach the device. Check your connection and try again.');
+  }
+  btn.disabled=false;btn.textContent='Sign in';
+});
+</script>
+</body>
+</html>

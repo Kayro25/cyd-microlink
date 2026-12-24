@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MicroLink</title>
+<style>
+:root{
+  --bg:#080b10;--surface:#0f141c;--surface-2:#151c27;--surface-3:#1b2433;
+  --border:#232d3b;--border-hover:#324156;
+  --accent:#3b82f6;--accent-hover:#2563eb;--accent-soft:rgba(59,130,246,.13);--accent-ring:rgba(59,130,246,.28);
+  --ink:#e7edf5;--muted:#8a9ab0;--dim:#5a697e;
+  --ok:#22c55e;--ok-bg:rgba(34,197,94,.12);--ok-bd:rgba(34,197,94,.3);
+  --warn:#f59e0b;--warn-bg:rgba(245,158,11,.12);--warn-bd:rgba(245,158,11,.32);
+  --err:#ef4444;--err-bg:rgba(239,68,68,.12);--err-bd:rgba(239,68,68,.32);
+  --r-sm:6px;--r-md:9px;--r-lg:12px;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --font-sans:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --font-mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --side-w:224px;--top-h:58px;--tab-h:60px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:var(--font-sans);background:var(--bg);color:var(--ink);
+  font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;
+}
+button,input,select{font-family:inherit;font-size:inherit;color:inherit}
+button{cursor:pointer}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.num{font-variant-numeric:tabular-nums}
+
+/* App shell */
+.app{display:flex;min-height:100vh;min-height:100dvh}
+.side{
+  position:fixed;top:0;left:0;bottom:0;width:var(--side-w);z-index:40;
+  background:var(--surface);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;
+  transition:transform 220ms var(--ease-out);
+}
+.side-brand{
+  height:var(--top-h);padding:0 18px;display:flex;align-items:center;gap:10px;
+  border-bottom:1px solid var(--border);
+}
+.mark{
+  width:30px;height:30px;border-radius:7px;flex-shrink:0;
+  background:var(--accent-soft);border:1px solid rgba(59,130,246,.42);
+  display:flex;align-items:center;justify-content:center;color:var(--accent);
+}
+.side-brand strong{font-size:1rem;font-weight:700;letter-spacing:-.02em}
+.nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.nav-btn{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:9px 12px;border:none;border-radius:var(--r-sm);
+  background:transparent;color:var(--muted);font-size:.9rem;font-weight:500;
+  text-align:left;transition:background-color 140ms var(--ease-out),color 140ms var(--ease-out),transform 120ms var(--ease-out);
+}
+.nav-btn svg{flex-shrink:0;opacity:.85}
+.nav-btn.active{background:var(--accent-soft);color:#93c5fd;font-weight:600}
+.nav-btn.active svg{color:var(--accent);opacity:1}
+.nav-btn:active{transform:scale(.98)}
+.side-foot{padding:12px 14px;border-top:1px solid var(--border);font-size:.78rem}
+.side-dev{color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-ver{color:var(--dim);margin-top:2px;font-family:var(--font-mono);font-size:.73rem}
+.side-out{
+  margin-top:10px;width:100%;padding:7px 10px;border-radius:var(--r-sm);
+  border:1px solid var(--border);background:transparent;color:var(--muted);
+  font-size:.82rem;font-weight:500;display:flex;align-items:center;justify-content:center;gap:6px;
+  transition:border-color 140ms var(--ease-out),color 140ms var(--ease-out),transform 120ms var(--ease-out);
+}
+.side-out:active{transform:scale(.97)}
+
+.scrim{
+  display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:35;
+}
+.scrim.open{display:block}
+
+/* Main column */
+.main{flex:1;margin-left:var(--side-w);min-width:0;display:flex;flex-direction:column}
+.topbar{
+  position:sticky;top:0;z-index:20;height:var(--top-h);
+  background:rgba(15,20,28,.92);backdrop-filter:blur(8px);
+  border-bottom:1px solid var(--border);padding:0 22px;
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+}
+.top-left{display:flex;align-items:center;gap:10px;min-width:0}
+.menu-btn{
+  display:none;width:34px;height:34px;border-radius:var(--r-sm);
+  border:1px solid var(--border);background:var(--surface-2);color:var(--ink);
+  align-items:center;justify-content:center;flex-shrink:0;
+}
+.top-title{font-size:1.05rem;font-weight:650;letter-spacing:-.015em;white-space:nowrap}
+.top-right{display:flex;align-items:center;gap:10px;flex-shrink:0}
+.top-ip{font-size:.82rem;color:#93c5fd;font-weight:600}
+.icon-btn{
+  width:32px;height:32px;border-radius:var(--r-sm);border:1px solid var(--border);
+  background:var(--surface-2);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;
+  transition:border-color 140ms var(--ease-out),color 140ms var(--ease-out),transform 120ms var(--ease-out);
+}
+.icon-btn:active{transform:scale(.95)}
+
+.content{padding:22px;max-width:1180px;width:100%}
+.view{display:none}
+.view.active{display:block}
+.view-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.view-head h1{font-size:1.35rem;font-weight:700;letter-spacing:-.02em}
+.view-head p{font-size:.86rem;color:var(--muted);margin-top:2px}
+
+/* Mobile bottom tab bar */
+.tabbar{
+  display:none;position:fixed;left:0;right:0;bottom:0;z-index:30;
+  height:calc(var(--tab-h) + env(safe-area-inset-bottom));
+  padding-bottom:env(safe-area-inset-bottom);
+  background:var(--surface);border-top:1px solid var(--border);
+  grid-template-columns:repeat(5,1fr);
+}
+.tab-btn{
+  border:none;background:transparent;color:var(--dim);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-size:.69rem;font-weight:500;padding:4px 2px;
+}
+.tab-btn.active{color:#93c5fd}
+.tab-btn.active svg{color:var(--accent)}
+
+/* Hover states only on pointer devices */
+@media(hover:hover) and (pointer:fine){
+  .nav-btn:hover:not(.active){background:rgba(255,255,255,.04);color:var(--ink)}
+  .side-out:hover,.icon-btn:hover,.btn-ghost:hover{border-color:var(--border-hover);color:var(--ink)}
+  .btn-primary:hover:not(:disabled){background:var(--accent-hover)}
+  .btn-danger:hover:not(:disabled){background:#dc2626}
+  tr.hover-row:hover td{background:rgba(255,255,255,.02)}
+}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Badges & pills */
+.pill{
+  display:inline-flex;align-items:center;gap:6px;padding:3px 9px;border-radius:999px;
+  font-size:.75rem;font-weight:600;border:1px solid var(--border);background:var(--surface-2);color:var(--muted);
+  white-space:nowrap;
+}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;flex-shrink:0}
+.pill-ok{background:var(--ok-bg);border-color:var(--ok-bd);color:#86efac}
+.pill-warn{background:var(--warn-bg);border-color:var(--warn-bd);color:#fcd34d}
+.pill-err{background:var(--err-bg);border-color:var(--err-bd);color:#fca5a5}
+.pill-accent{background:var(--accent-soft);border-color:rgba(59,130,246,.35);color:#93c5fd}
+
+/* Banners */
+.alerts{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.alert{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:10px 14px;border-radius:var(--r-md);font-size:.85rem;border:1px solid var(--border);
+  background:var(--surface);
+}
+.alert-warn{background:var(--warn-bg);border-color:var(--warn-bd);color:#fde68a}
+.alert-err{background:var(--err-bg);border-color:var(--err-bd);color:#fecaca}
+.alert-info{background:var(--accent-soft);border-color:rgba(59,130,246,.32);color:#bfdbfe}
+.alert-body{display:flex;align-items:flex-start;gap:9px;min-width:0;flex:1}
+.alert-body svg{flex-shrink:0;margin-top:2px}
+
+/* Panels & grids */
+.panel{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  overflow:hidden;margin-bottom:16px;
+}
+.panel-hdr{
+  padding:13px 16px;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+}
+.panel-hdr h2{font-size:.95rem;font-weight:650;letter-spacing:-.01em}
+.panel-hdr .sub{font-size:.78rem;color:var(--muted)}
+.panel-body{padding:16px}
+
+.kpi-grid{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px;
+}
+.kpi{
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
+  padding:14px 16px;min-width:0;
+}
+.kpi-lbl{font-size:.78rem;color:var(--muted);font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:6px}
+.kpi-val{font-size:1.38rem;font-weight:700;letter-spacing:-.02em;margin-top:6px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpi-sub{font-size:.76rem;color:var(--dim);margin-top:5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:16px}
+.grid-2>.panel{margin-bottom:0}
+
+/* Charts */
+.chart-box{height:132px;position:relative;display:flex;align-items:center;justify-content:center}
+.chart-box svg{width:100%;height:100%;display:block}
+.chart-legend{display:flex;gap:14px;font-size:.75rem;color:var(--muted);margin-top:8px;flex-wrap:wrap}
+.chart-legend span{display:inline-flex;align-items:center;gap:5px}
+.swatch{width:9px;height:3px;border-radius:2px;display:inline-block}
+.chart-empty{font-size:.82rem;color:var(--dim);text-align:center}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  padding:8px 14px;border-radius:var(--r-sm);border:1px solid transparent;
+  font-size:.84rem;font-weight:600;white-space:nowrap;
+  transition:background-color 140ms var(--ease-out),border-color 140ms var(--ease-out),color 140ms var(--ease-out),transform 120ms var(--ease-out),opacity 140ms var(--ease-out);
+}
+.btn:active:not(:disabled){transform:scale(.97)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-danger{background:var(--err);color:#fff}
+.btn-ghost{background:transparent;border-color:var(--border);color:var(--muted)}
+.btn-sm{padding:5px 10px;font-size:.78rem}
+
+/* Forms */
+.form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field.full{grid-column:1/-1}
+.field label{font-size:.79rem;font-weight:500;color:var(--muted)}
+.field .hint{font-size:.74rem;color:var(--dim)}
+input[type=text],input[type=password],input[type=number],select{
+  width:100%;padding:8px 11px;background:var(--surface-2);border:1px solid var(--border);
+  border-radius:var(--r-sm);color:var(--ink);font-size:.87rem;
+  transition:border-color 140ms var(--ease-out),box-shadow 140ms var(--ease-out);
+}
+input:focus,select:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-ring)}
+.inline-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.inline-form input{flex:1;min-width:140px}
+.chk-row{display:flex;flex-wrap:wrap;gap:14px 22px;padding-top:2px}
+.chk{display:inline-flex;align-items:center;gap:7px;font-size:.86rem;color:var(--ink);cursor:pointer}
+.chk input{accent-color:var(--accent);width:15px;height:15px}
+.form-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;padding-top:14px;border-top:1px solid var(--border)}
+
+/* Details fold */
+details.fold{border-top:1px solid var(--border);margin-top:16px;padding-top:12px}
+details.fold summary{cursor:pointer;font-size:.85rem;font-weight:600;color:var(--muted);list-style:none;display:flex;align-items:center;gap:6px}
+details.fold summary::-webkit-details-marker{display:none}
+details.fold[open] summary{color:var(--ink);margin-bottom:12px}
+
+/* Tables */
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.84rem}
+th{
+  text-align:left;padding:9px 14px;font-size:.76rem;font-weight:600;color:var(--muted);
+  background:var(--surface-2);border-bottom:1px solid var(--border);white-space:nowrap;
+}
+td{padding:10px 14px;border-bottom:1px solid var(--border);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+
+/* Lists */
+.list-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:11px 14px;border-bottom:1px solid var(--border);flex-wrap:wrap;
+}
+.list-row:last-child{border-bottom:none}
+.list-main{display:flex;align-items:center;gap:10px;min-width:0;flex:1}
+.rank{
+  width:24px;height:24px;border-radius:6px;background:var(--surface-2);border:1px solid var(--border);
+  font-size:.74rem;font-weight:700;color:var(--muted);display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.list-meta{display:flex;flex-direction:column;min-width:0}
+.list-title{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.list-sub{font-size:.76rem;color:var(--muted)}
+.list-actions{display:flex;align-items:center;gap:6px;flex-shrink:0}
+
+/* Signal bars */
+.sig{display:inline-flex;align-items:flex-end;gap:2px;height:14px;vertical-align:middle}
+.sig i{width:3px;border-radius:1px;background:var(--border-hover);display:block}
+.sig i.on{background:var(--ok)}
+.sig.mid i.on{background:var(--warn)}
+.sig.low i.on{background:var(--err)}
+
+/* Meter bar */
+.meter{height:7px;border-radius:999px;background:var(--surface-2);overflow:hidden;border:1px solid var(--border);margin-top:8px}
+.meter>span{display:block;height:100%;background:var(--accent);border-radius:999px;transition:transform 250ms var(--ease-out);transform-origin:left}
+.meter.warn>span{background:var(--warn)}
+.meter.err>span{background:var(--err)}
+
+/* Filter chips & logs */
+.toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chips{display:inline-flex;gap:4px;flex-wrap:wrap}
+.chip{
+  padding:5px 10px;border-radius:999px;border:1px solid var(--border);
+  background:var(--surface-2);color:var(--muted);font-size:.76rem;font-weight:600;
+}
+.chip.active{background:var(--accent-soft);border-color:rgba(59,130,246,.42);color:#93c5fd}
+.log-box{
+  background:#06090e;border:1px solid var(--border);border-radius:var(--r-md);
+  max-height:400px;overflow:auto;font-family:var(--font-mono);font-size:.77rem;line-height:1.5;
+}
+.log-row{display:grid;grid-template-columns:68px 34px 116px 1fr;gap:8px;padding:5px 10px;border-bottom:1px solid #141c27}
+.log-row:last-child{border-bottom:none}
+.log-ts{color:var(--dim)}
+.log-lvl{font-weight:700}
+.lvl-E{color:#f87171}.lvl-W{color:#fbbf24}.lvl-I{color:#60a5fa}.lvl-D{color:#94a3b8}
+.log-tag{color:#94a3b8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log-msg{color:#dce5f0;word-break:break-word}
+
+/* Skeleton & empty */
+.skel{
+  display:inline-block;height:1em;width:72%;border-radius:4px;
+  background:linear-gradient(90deg,var(--surface-2) 25%,var(--surface-3) 50%,var(--surface-2) 75%);
+  background-size:200% 100%;animation:sh 1.2s ease infinite;
+}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:.86rem}
+.empty strong{display:block;color:var(--ink);font-size:.9rem;margin-bottom:4px}
+
+/* Modal */
+.modal-bg{
+  display:none;position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.62);
+  align-items:center;justify-content:center;padding:18px;
+}
+.modal-bg.open{display:flex}
+.modal{
+  width:100%;max-width:420px;background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.5);
+  transform-origin:center;animation:mIn 180ms var(--ease-out);
+}
+@keyframes mIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.modal h3{font-size:1.02rem;font-weight:700;margin-bottom:8px}
+.modal p{font-size:.87rem;color:var(--muted);line-height:1.48}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;flex-wrap:wrap}
+
+/* Toasts */
+.toasts{
+  position:fixed;right:18px;bottom:18px;z-index:90;display:flex;flex-direction:column;gap:8px;
+  max-width:340px;width:calc(100% - 36px);pointer-events:none;
+}
+.toast{
+  pointer-events:auto;padding:10px 14px;border-radius:var(--r-md);font-size:.84rem;
+  border:1px solid var(--border);background:var(--surface-2);color:var(--ink);
+  box-shadow:0 12px 30px rgba(0,0,0,.45);
+  animation:tIn 200ms var(--ease-out);
+}
+.toast.ok{border-color:var(--ok-bd);background:#0f2018;color:#bbf7d0}
+.toast.err{border-color:var(--err-bd);background:#251214;color:#fecaca}
+@keyframes tIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* Stats subgrid */
+.kv-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:1px;background:var(--border)}
+.kv{background:var(--surface);padding:13px 16px}
+.kv-k{font-size:.76rem;color:var(--muted)}
+.kv-v{font-size:.94rem;font-weight:600;margin-top:3px}
+
+/* Responsive */
+@media(max-width:1024px){
+  .kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:899px){
+  .side{transform:translateX(-100%)}
+  .side.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .menu-btn{display:inline-flex}
+  .grid-2{grid-template-columns:1fr}
+}
+@media(max-width:639px){
+  .topbar{padding:0 14px}
+  .top-ip{display:none}
+  .content{padding:16px 14px calc(var(--tab-h) + env(safe-area-inset-bottom) + 20px)}
+  .tabbar{display:grid}
+  .kpi-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .kpi{padding:12px}
+  .kpi-val{font-size:1.02rem}
+  .form-grid{grid-template-columns:1fr}
+  .toasts{bottom:calc(var(--tab-h) + env(safe-area-inset-bottom) + 12px);right:12px;left:12px;width:auto;max-width:none}
+  .log-row{grid-template-columns:56px 26px 1fr;gap:5px}
+  .log-tag{display:none}
+  .peer-table thead{display:none}
+  .peer-table,.peer-table tbody,.peer-table tr,.peer-table td{display:block;width:100%}
+  .peer-table tr{border-bottom:1px solid var(--border);padding:8px 12px}
+  .peer-table tr:last-child{border-bottom:none}
+  .peer-table td{border:none;padding:3px 0;display:flex;justify-content:space-between;gap:12px;text-align:right}
+  .peer-table td::before{content:attr(data-lbl);color:var(--muted);font-size:.77rem;font-weight:500;text-align:left;flex-shrink:0}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:0ms!important;transition-duration:0ms!important}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="sidebar" aria-label="Primary navigation">
+    <div class="side-brand">
+      <div class="mark" aria-hidden="true">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="5" r="2.5"/><circle cx="5.5" cy="17.5" r="2.5"/><circle cx="18.5" cy="17.5" r="2.5"/>
+          <path d="M10.7 7.1 6.8 15.3M13.3 7.1l3.9 8.2M8 17.5h8"/>
+        </svg>
+      </div>
+      <strong>MicroLink</strong>
+    </div>
+    <nav class="nav" id="sideNav">
+      <button class="nav-btn active" data-view="overview" onclick="go('overview')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+        <span>Overview</span>
+      </button>
+      <button class="nav-btn" data-view="wifi" onclick="go('wifi')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+        <span>Wi-Fi</span>
+      </button>
+      <button class="nav-btn" data-view="tailscale" onclick="go('tailscale')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M11 7 7 16M13 7l4 9M8 18h8"/></svg>
+        <span>Tailscale</span>
+      </button>
+      <button class="nav-btn" data-view="diagnostics" onclick="go('diagnostics')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+        <span>Diagnostics</span>
+      </button>
+      <button class="nav-btn" data-view="settings" onclick="go('settings')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+        <span>Settings</span>
+      </button>
+    </nav>
+    <div class="side-foot">
+      <div class="side-dev" id="sideHost">MicroLink node</div>
+      <div class="side-ver" id="sideVer">loading…</div>
+      <button class="side-out" onclick="doLogout()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign out
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim" onclick="toggleDrawer(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <button class="menu-btn" aria-label="Open menu" onclick="toggleDrawer(true)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <span class="top-title" id="topTitle">Overview</span>
+      </div>
+      <div class="top-right">
+        <span class="pill" id="topState"><span class="dot"></span>Connecting</span>
+        <span class="top-ip mono" id="topIp"></span>
+        <button class="icon-btn" title="Refresh now" aria-label="Refresh now" onclick="refreshCurrent(true)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="content">
+      <div class="alerts" id="alerts"></div>
+
+      <!-- OVERVIEW -->
+      <section class="view active" id="view-overview">
+        <div class="view-head">
+          <div>
+            <h1>Overview</h1>
+            <p id="ovSub">Live device health and Tailscale link status</p>
+          </div>
+          <span class="pill" id="ovConn"><span class="dot"></span>Wi-Fi</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-lbl">Tailscale</div>
+            <div class="kpi-val mono" id="kVpnIp"><span class="skel"></span></div>
+            <div class="kpi-sub" id="kVpnState">Waiting for status</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Wi-Fi</div>
+            <div class="kpi-val" id="kWifi"><span class="skel"></span></div>
+            <div class="kpi-sub" id="kWifiSub">Signal unavailable</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Free heap</div>
+            <div class="kpi-val num" id="kHeap"><span class="skel"></span></div>
+            <div class="kpi-sub" id="kHeapSub">Min / largest block</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-lbl">Peers</div>
+            <div class="kpi-val num" id="kPeers"><span class="skel"></span></div>
+            <div class="kpi-sub" id="kPeersSub">Registered / online / direct</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-hdr">
+              <h2>Heap history</h2>
+              <span class="sub mono" id="heapChartMeta">Waiting for samples</span>
+            </div>
+            <div class="panel-body">
+              <div class="chart-box" id="heapChart"><div class="chart-empty">Collecting samples…</div></div>
+              <div class="chart-legend">
+                <span><i class="swatch" style="background:#3b82f6"></i>Free internal heap (KB)</span>
+                <span><i class="swatch" style="background:#f59e0b"></i>Min watermark (KB)</span>
+              </div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-hdr">
+              <h2>Wi-Fi signal history</h2>
+              <span class="sub mono" id="rssiChartMeta">Waiting for samples</span>
+            </div>
+            <div class="panel-body">
+              <div class="chart-box" id="rssiChart"><div class="chart-empty">Collecting samples…</div></div>
+              <div class="chart-legend">
+                <span><i class="swatch" style="background:#22c55e"></i>Station RSSI (dBm)</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <h2>Device &amp; subsystems</h2>
+            <span class="sub mono" id="ovUptime">Uptime —</span>
+          </div>
+          <div class="kv-grid" id="ovSubsystems">
+            <div class="kv"><div class="kv-k">WireGuard</div><div class="kv-v" id="sWg">—</div></div>
+            <div class="kv"><div class="kv-k">Coordinator Noise</div><div class="kv-v" id="sCoord">—</div></div>
+            <div class="kv"><div class="kv-k">DERP relay</div><div class="kv-v" id="sDerp">—</div></div>
+            <div class="kv"><div class="kv-k">DISCO UDP socket</div><div class="kv-v mono" id="sDisco">—</div></div>
+            <div class="kv"><div class="kv-k">Allocation failures</div><div class="kv-v num" id="sAlloc">—</div></div>
+            <div class="kv"><div class="kv-k">Firmware</div><div class="kv-v mono" id="sFw">—</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- WI-FI -->
+      <section class="view" id="view-wifi">
+        <div class="view-head">
+          <div>
+            <h1>Wi-Fi</h1>
+            <p>Manage saved station networks, priority order, and nearby discovery</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost" id="btnScan" onclick="scanWifi()">Scan nearby</button>
+            <button class="btn btn-primary" onclick="confirmSaveWifi(false)">Save changes</button>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <h2>Active interface</h2>
+            <span class="pill" id="wStatusPill"><span class="dot"></span>Checking</span>
+          </div>
+          <div class="kv-grid">
+            <div class="kv"><div class="kv-k">SSID</div><div class="kv-v mono" id="wActSsid">—</div></div>
+            <div class="kv"><div class="kv-k">IP address</div><div class="kv-v mono" id="wActIp">—</div></div>
+            <div class="kv"><div class="kv-k">Signal</div><div class="kv-v" id="wActRssi">—</div></div>
+            <div class="kv"><div class="kv-k">Channel</div><div class="kv-v mono" id="wActCh">—</div></div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-hdr">
+              <h2>Saved networks</h2>
+              <span class="sub">Tried in order; restart applies</span>
+            </div>
+            <div id="wifiSavedList"><div class="empty">Loading saved networks…</div></div>
+            <div class="panel-body" style="border-top:1px solid var(--border)">
+              <div class="inline-form">
+                <input type="text" id="wifiSsid" placeholder="Network SSID" maxlength="32">
+                <input type="password" id="wifiPass" placeholder="Password (blank for open)" maxlength="64" autocomplete="new-password">
+                <button class="btn btn-primary btn-sm" onclick="addWifi()">Add</button>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
+                <button class="btn btn-ghost btn-sm" onclick="confirmSaveWifi(true)">Save &amp; restart</button>
+                <span class="sub" id="wifiDirty" style="color:var(--warn);display:none;align-self:center">Unsaved changes</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hdr">
+              <h2>Nearby networks</h2>
+              <span class="sub" id="scanMeta">Not scanned yet</span>
+            </div>
+            <div id="wifiScanList">
+              <div class="empty">
+                <strong>No scan results</strong>
+                Run a scan to discover nearby 2.4 GHz access points.
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAILSCALE -->
+      <section class="view" id="view-tailscale">
+        <div class="view-head">
+          <div>
+            <h1>Tailscale</h1>
+            <p>Verifiable peer state, relay info, and DISCO probe allowlist</p>
+          </div>
+          <span class="pill" id="tsStatePill"><span class="dot"></span>Unknown</span>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-lbl">Registered</div><div class="kpi-val num" id="tsReg">—</div><div class="kpi-sub" id="tsSlots">Slots used</div></div>
+          <div class="kpi"><div class="kpi-lbl">WG installed</div><div class="kpi-val num" id="tsWg">—</div><div class="kpi-sub">Active WireGuard slots</div></div>
+          <div class="kpi"><div class="kpi-lbl">Control online</div><div class="kpi-val num" id="tsOn">—</div><div class="kpi-sub">Reported by coordinator</div></div>
+          <div class="kpi"><div class="kpi-lbl">Direct path</div><div class="kpi-val num" id="tsDir">—</div><div class="kpi-sub">Verified DISCO UDP</div></div>
+        </div>
+
+        <div class="alert alert-info" style="margin-bottom:16px">
+          <div class="alert-body">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+            <span>Registered peers are not treated as connected. Active ping/probe tests are not exposed by this firmware build, so connectivity shows only verified state from WireGuard, DISCO, and the control plane.</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <h2>Peers</h2>
+            <input type="text" id="peerSearch" placeholder="Filter by name or IP…" style="max-width:220px;padding:6px 10px" oninput="renderPeers()">
+          </div>
+          <div class="table-wrap" id="peerTableWrap">
+            <div class="empty">Loading peers…</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-hdr">
+              <h2>DISCO allowlist</h2>
+              <button class="btn btn-ghost btn-sm" id="btnClearAllow" onclick="confirmClearAllowlist()">Clear filter</button>
+            </div>
+            <div id="allowedList"><div class="empty">Loading allowlist…</div></div>
+            <div class="panel-body" style="border-top:1px solid var(--border)">
+              <div class="inline-form">
+                <input type="text" id="addIp" placeholder="100.x.y.z">
+                <input type="text" id="addLabel" placeholder="Label (optional)" maxlength="24">
+                <button class="btn btn-primary btn-sm" onclick="addAllowed()">Add</button>
+              </div>
+              <p class="hint" style="margin-top:8px;font-size:.75rem;color:var(--dim)">When empty, all registered peers are eligible for DISCO probes. Applies immediately.</p>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hdr">
+              <h2>Subsystem diagnostics</h2>
+              <span class="sub">Real firmware state</span>
+            </div>
+            <div class="kv-grid">
+              <div class="kv"><div class="kv-k">WireGuard interface</div><div class="kv-v" id="tsDiagWg">—</div></div>
+              <div class="kv"><div class="kv-k">Coordinator Noise</div><div class="kv-v" id="tsDiagCoord">—</div></div>
+              <div class="kv"><div class="kv-k">DERP connection</div><div class="kv-v" id="tsDiagDerp">—</div></div>
+              <div class="kv"><div class="kv-k">DERP home region</div><div class="kv-v mono" id="tsDiagRegion">—</div></div>
+              <div class="kv"><div class="kv-k">Last DERP recv</div><div class="kv-v mono" id="tsDiagDerpAge">—</div></div>
+              <div class="kv"><div class="kv-k">DISCO UDP port</div><div class="kv-v mono" id="tsDiagDisco">—</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- DIAGNOSTICS -->
+      <section class="view" id="view-diagnostics">
+        <div class="view-head">
+          <div>
+            <h1>Diagnostics</h1>
+            <p>Heap health, task stack watermarks, and redacted event logs</p>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn btn-ghost" id="btnLogPause" onclick="toggleLogPause()">Pause logs</button>
+            <button class="btn btn-primary" onclick="exportDiagnostics()">Export diagnostics</button>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-hdr">
+              <h2>Memory &amp; fragmentation</h2>
+              <span class="sub mono" id="dFragLbl">—</span>
+            </div>
+            <div class="panel-body">
+              <div class="kv-grid" style="margin:-16px -16px 0;border-bottom:1px solid var(--border)">
+                <div class="kv"><div class="kv-k">Free internal heap</div><div class="kv-v mono" id="dFree">—</div></div>
+                <div class="kv"><div class="kv-k">Min free internal</div><div class="kv-v mono" id="dMin">—</div></div>
+                <div class="kv"><div class="kv-k">Largest free block</div><div class="kv-v mono" id="dLargest">—</div></div>
+                <div class="kv"><div class="kv-k">Allocation failures</div><div class="kv-v mono" id="dAlloc">—</div></div>
+                <div class="kv"><div class="kv-k">PSRAM</div><div class="kv-v mono" id="dPsram">—</div></div>
+                <div class="kv"><div class="kv-k">Fragmentation</div><div class="kv-v mono" id="dFrag">—</div></div>
+              </div>
+              <div style="margin-top:14px">
+                <div style="display:flex;justify-content:space-between;font-size:.77rem;color:var(--muted)">
+                  <span>Heap fragmentation ratio (1 &minus; largest / free)</span>
+                  <span class="mono" id="dFragPct">0%</span>
+                </div>
+                <div class="meter" id="dFragBar"><span style="transform:scaleX(0)"></span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hdr">
+              <h2>Task stack watermarks</h2>
+              <span class="sub">Minimum free stack bytes</span>
+            </div>
+            <div class="table-wrap" id="taskTableWrap">
+              <div class="empty">Waiting for monitor data…</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <div>
+              <h2>Live log buffer</h2>
+              <span class="sub mono" id="logMeta">Bounded ring buffer (secrets redacted)</span>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="clearLogView()">Clear view</button>
+          </div>
+          <div class="panel-body">
+            <div class="toolbar">
+              <div class="chips" id="logLevelChips">
+                <button class="chip active" data-lvl="" onclick="setLogLevel('')">All</button>
+                <button class="chip" data-lvl="E" onclick="setLogLevel('E')">Error</button>
+                <button class="chip" data-lvl="W" onclick="setLogLevel('W')">Warn</button>
+                <button class="chip" data-lvl="I" onclick="setLogLevel('I')">Info</button>
+                <button class="chip" data-lvl="D" onclick="setLogLevel('D')">Debug</button>
+              </div>
+              <select id="logCat" style="max-width:170px;padding:5px 9px" onchange="renderLogs()">
+                <option value="">All categories</option>
+              </select>
+              <input type="text" id="logSearch" placeholder="Search logs…" style="max-width:210px;padding:5px 9px" oninput="renderLogs()">
+            </div>
+            <div class="log-box" id="logBox">
+              <div class="empty">Waiting for log entries…</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section class="view" id="view-settings">
+        <div class="view-head">
+          <div>
+            <h1>Settings</h1>
+            <p>Tailscale node parameters, diagnostic log flags, security, and device control</p>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-hdr">
+            <h2>Node &amp; Tailscale configuration</h2>
+            <span class="sub">Most changes require a restart</span>
+          </div>
+          <div class="panel-body">
+            <div class="form-grid">
+              <div class="field full">
+                <label for="auth_key">Tailscale auth key</label>
+                <input type="password" id="auth_key" placeholder="tskey-auth-…" autocomplete="new-password">
+                <span class="hint">Leave unchanged (masked) or blank to keep the existing stored key.</span>
+              </div>
+              <div class="field">
+                <label for="device_prefix">Device prefix</label>
+                <input type="text" id="device_prefix" placeholder="e.g. sensor">
+                <span class="hint">Combined with a short MAC suffix when full name is blank.</span>
+              </div>
+              <div class="field">
+                <label for="device_name_full">Full device name</label>
+                <input type="text" id="device_name_full" placeholder="e.g. esp32-cyd-home">
+                <span class="hint">Overrides the automatic hostname on the tailnet.</span>
+              </div>
+              <div class="field">
+                <label for="ctrl_host">Control plane host</label>
+                <input type="text" id="ctrl_host" placeholder="Tailscale default">
+                <span class="hint">For Headscale/Ionscale. Leave blank for Tailscale.</span>
+              </div>
+              <div class="field">
+                <label for="priority_peer_ip">Priority peer IP</label>
+                <input type="text" id="priority_peer_ip" placeholder="100.x.y.z">
+                <span class="hint">Guaranteed a WireGuard slot when the peer table is full.</span>
+              </div>
+              <div class="field">
+                <label for="max_peers">Max peers</label>
+                <input type="number" id="max_peers" min="0" max="64" placeholder="0 (build default)">
+              </div>
+              <div class="field">
+                <label for="disco_heartbeat_ms">DISCO heartbeat (ms)</label>
+                <input type="number" id="disco_heartbeat_ms" min="0" max="60000" placeholder="0 (3000 ms default)">
+              </div>
+            </div>
+
+            <details class="fold">
+              <summary>Cellular / PPP options (optional)</summary>
+              <div class="form-grid">
+                <div class="field">
+                  <label for="cellular_apn">Cellular APN</label>
+                  <input type="text" id="cellular_apn" maxlength="31">
+                </div>
+                <div class="field">
+                  <label for="ppp_user">PPP username</label>
+                  <input type="text" id="ppp_user" maxlength="31" placeholder="blank = none">
+                </div>
+                <div class="field">
+                  <label for="ppp_pass">PPP password</label>
+                  <input type="password" id="ppp_pass" maxlength="31" placeholder="blank = none" autocomplete="new-password">
+                </div>
+              </div>
+            </details>
+
+            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border)">
+              <div style="font-size:.82rem;font-weight:600;color:var(--muted);margin-bottom:8px">Diagnostic log flags</div>
+              <div class="chk-row">
+                <label class="chk"><input type="checkbox" id="dbg_disco">DISCO</label>
+                <label class="chk"><input type="checkbox" id="dbg_wg">WireGuard</label>
+                <label class="chk"><input type="checkbox" id="dbg_derp">DERP</label>
+                <label class="chk"><input type="checkbox" id="dbg_coord">Coordinator</label>
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" onclick="saveSettings()">Save settings</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel" id="pwPanel">
+            <div class="panel-hdr">
+              <h2>Admin password</h2>
+              <span class="sub">12 to 64 printable ASCII characters</span>
+            </div>
+            <div class="panel-body">
+              <div class="field" style="margin-bottom:10px">
+                <label for="newPw">New password</label>
+                <input type="password" id="newPw" minlength="12" maxlength="64" autocomplete="new-password" placeholder="At least 12 characters">
+              </div>
+              <div class="field">
+                <label for="newPw2">Confirm new password</label>
+                <input type="password" id="newPw2" minlength="12" maxlength="64" autocomplete="new-password" placeholder="Re-enter password">
+              </div>
+              <div class="form-actions">
+                <button class="btn btn-primary" onclick="changeAdminPassword()">Update password</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-hdr">
+              <h2>Device control</h2>
+              <span class="sub">Session &amp; power</span>
+            </div>
+            <div class="panel-body">
+              <p style="font-size:.86rem;color:var(--muted);margin-bottom:14px">Restarting drops active connections for a few seconds and applies pending Wi-Fi or Tailscale configuration changes.</p>
+              <div style="display:flex;gap:10px;flex-wrap:wrap">
+                <button class="btn btn-danger" onclick="confirmRestart()">Restart device</button>
+                <button class="btn btn-ghost" onclick="doLogout()">Sign out</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- Mobile bottom navigation -->
+<nav class="tabbar" id="tabbar" aria-label="Mobile navigation">
+  <button class="tab-btn active" data-view="overview" onclick="go('overview')">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
+    <span>Overview</span>
+  </button>
+  <button class="tab-btn" data-view="wifi" onclick="go('wifi')">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><circle cx="12" cy="20" r="1"/></svg>
+    <span>Wi-Fi</span>
+  </button>
+  <button class="tab-btn" data-view="tailscale" onclick="go('tailscale')">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><circle cx="6" cy="18" r="2"/><circle cx="18" cy="18" r="2"/><path d="M11 7 7 16M13 7l4 9M8 18h8"/></svg>
+    <span>Tailscale</span>
+  </button>
+  <button class="tab-btn" data-view="diagnostics" onclick="go('diagnostics')">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12h4l3-8 4 16 3-8h4"/></svg>
+    <span>Logs</span>
+  </button>
+  <button class="tab-btn" data-view="settings" onclick="go('settings')">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></svg>
+    <span>Settings</span>
+  </button>
+</nav>
+
+<!-- Confirmation Modal -->
+<div class="modal-bg" id="modalBg" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <h3 id="modalTitle">Confirm action</h3>
+    <p id="modalText"></p>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" id="modalOk">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toasts -->
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+const VIEWS={overview:'Overview',wifi:'Wi-Fi',tailscale:'Tailscale',diagnostics:'Diagnostics',settings:'Settings'};
+const AUTH_NAMES={0:'Open',1:'WEP',2:'WPA',3:'WPA2',4:'WPA/WPA2',5:'Enterprise',6:'WPA3',7:'WPA2/WPA3'};
+const MAX_PTS=28,MAX_LOGS=120;
+
+let curView='overview';
+let statusData=null,monData=null,wifiState={networks:[],active_ssid:''},wifiDirty=false;
+let peersData=[],peersMeta={},allowedPeers=[];
+let heapHist=[],minHeapHist=[],rssiHist=[];
+let logEntries=[],logSince=0,logLevel='',logPaused=false;
+let modalCb=null;
+
+function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function fmtBytes(b){return b==null?'—':(b>=1024?(b/1024).toFixed(1)+' KB':b+' B');}
+function fmtUp(s){
+  if(s==null)return '—';
+  const d=s/86400|0,h=(s%86400)/3600|0,m=(s%3600)/60|0,sec=s%60|0;
+  if(d>0)return d+'d '+h+'h '+m+'m';
+  if(h>0)return h+'h '+m+'m';
+  return m+'m '+sec+'s';
+}
+function fmtAge(s){
+  if(s==null||s<0)return '—';
+  if(s<60)return s+'s ago';
+  if(s<3600)return (s/60|0)+'m ago';
+  return (s/3600|0)+'h ago';
+}
+function sigHtml(rssi){
+  if(rssi==null)return '<span style="color:var(--dim)">—</span>';
+  const lvl=rssi>=-60?4:rssi>=-70?3:rssi>=-80?2:1;
+  const cls=lvl>=3?'':lvl===2?'mid':'low';
+  let h='<span class="sig '+cls+'" title="'+esc(rssi)+' dBm">';
+  for(let i=1;i<=4;i++)h+='<i style="height:'+(3+i*2.6)+'px" class="'+(i<=lvl?'on':'')+'"></i>';
+  return h+'</span> <span class="mono" style="font-size:.78rem;color:var(--muted)">'+esc(rssi)+' dBm</span>';
+}
+function toast(msg,type=''){
+  const el=document.createElement('div');
+  el.className='toast '+type;el.textContent=msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(()=>{el.style.opacity='0';el.style.transform='translateY(6px)';setTimeout(()=>el.remove(),180);},3800);
+}
+function openModal(title,text,okLabel,danger,cb){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalText').textContent=text;
+  const ok=document.getElementById('modalOk');
+  ok.textContent=okLabel||'Confirm';
+  ok.className='btn '+(danger?'btn-danger':'btn-primary');
+  modalCb=cb;
+  document.getElementById('modalBg').classList.add('open');
+  ok.focus();
+}
+function closeModal(){document.getElementById('modalBg').classList.remove('open');modalCb=null;}
+document.getElementById('modalOk').addEventListener('click',()=>{const fn=modalCb;closeModal();if(fn)fn();});
+document.getElementById('modalBg').addEventListener('click',e=>{if(e.target.id==='modalBg')closeModal();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeModal();toggleDrawer(false);}});
+
+function toggleDrawer(open){
+  document.getElementById('sidebar').classList.toggle('open',open);
+  document.getElementById('scrim').classList.toggle('open',open);
+}
+
+async function api(url,opts){
+  const r=await fetch(url,opts);
+  if(r.status===401){location.replace('/');throw new Error('auth');}
+  return r;
+}
+async function doLogout(){
+  try{await fetch('/api/logout',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});}catch(_){}
+  location.replace('/');
+}
+
+function go(view){
+  if(!VIEWS[view])view='overview';
+  curView=view;
+  toggleDrawer(false);
+  document.querySelectorAll('.view').forEach(el=>el.classList.toggle('active',el.id==='view-'+view));
+  document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
+  document.getElementById('topTitle').textContent=VIEWS[view];
+  if(location.hash!=='#'+view)history.replaceState(null,'','#'+view);
+  renderAlerts();
+  refreshCurrent(false);
+}
+
+function statePillInfo(s){
+  switch(s){
+    case 'CONNECTED':return ['pill-ok','Connected'];
+    case 'CONNECTING':case 'REGISTERING':case 'RECONNECTING':return ['pill-warn',s.charAt(0)+s.slice(1).toLowerCase()];
+    case 'AUTH_FAILED':return ['pill-err','Auth failed'];
+    case 'NEEDS_LOGIN':return ['pill-warn','Login required'];
+    case 'ERROR':return ['pill-err','Error'];
+    case 'WIFI_WAIT':return ['pill-warn','Waiting for Wi-Fi'];
+    default:return ['',s||'Idle'];
+  }
+}
+
+function renderAlerts(){
+  const box=document.getElementById('alerts');
+  const items=[];
+  if(statusData&&statusData.default_password){
+    items.push({cls:'alert-warn',txt:'The default admin password is still active. Change it before using this device on a shared network.',act:curView==='settings'?'':'Change password',fn:"go('settings');setTimeout(()=>document.getElementById('newPw').focus(),60)"});
+  }
+  if(statusData&&statusData.state==='AUTH_FAILED'){
+    items.push({cls:'alert-err',txt:'Tailscale rejected registration. Verify or replace the auth key in Settings.',act:curView==='settings'?'':'Open Settings',fn:"go('settings')"});
+  }else if(statusData&&statusData.state==='NEEDS_LOGIN'){
+    items.push({cls:'alert-warn',txt:'Control plane requires interactive login for this node.',act:'',fn:''});
+  }
+  if(statusData&&statusData.peer_slots_max>0&&statusData.peer_count>=statusData.peer_slots_max){
+    items.push({cls:'alert-warn',txt:'WireGuard peer table is full ('+statusData.peer_count+'/'+statusData.peer_slots_max+' slots). Additional peers from the tailnet cannot be added.',act:curView==='tailscale'?'':'View peers',fn:"go('tailscale')"});
+  }
+  if(monData&&monData.free_internal_heap>0&&monData.free_internal_heap<40960){
+    items.push({cls:'alert-err',txt:'Low internal heap: '+fmtBytes(monData.free_internal_heap)+' free (largest block '+fmtBytes(monData.largest_free_block)+').',act:curView==='diagnostics'?'':'Diagnostics',fn:"go('diagnostics')"});
+  }
+  if(monData&&monData.alloc_failures>0){
+    items.push({cls:'alert-err',txt:'Heap allocation failures detected: '+monData.alloc_failures+'.',act:curView==='diagnostics'?'':'Diagnostics',fn:"go('diagnostics')"});
+  }
+  if(!items.length){box.innerHTML='';return;}
+  box.innerHTML=items.map(a=>
+    '<div class="alert '+a.cls+'">'+
+      '<div class="alert-body"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'+
+      '<span>'+esc(a.txt)+'</span></div>'+
+      (a.act?'<button class="btn btn-ghost btn-sm" onclick="'+a.fn+'">'+esc(a.act)+'</button>':'')+
+    '</div>'
+  ).join('');
+}
+
+function drawChart(elId,series,unit,minFloor){
+  const el=document.getElementById(elId);
+  const valid=series.filter(s=>s.pts.length>0);
+  if(!valid.length){el.innerHTML='<div class="chart-empty">No samples available</div>';return;}
+  const allPts=valid.flatMap(s=>s.pts);
+  if(allPts.length<2){el.innerHTML='<div class="chart-empty">Collecting more samples…</div>';return;}
+  let lo=Math.min(...allPts),hi=Math.max(...allPts);
+  if(minFloor!=null)lo=Math.min(lo,minFloor);
+  if(hi===lo){hi+=5;lo-=5;}
+  const pad=(hi-lo)*0.12;lo-=pad;hi+=pad;
+  if(minFloor===0&&lo<0)lo=0;
+  const W=440,H=124,pL=42,pR=8,pT=8,pB=16;
+  const xOf=(i,n)=>pL+(i/Math.max(1,n-1))*(W-pL-pR);
+  const yOf=v=>pT+(1-(v-lo)/(hi-lo))*(H-pT-pB);
+  let svg='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none">';
+  for(let g=0;g<=2;g++){
+    const val=lo+(g/2)*(hi-lo),y=yOf(val);
+    svg+='<line x1="'+pL+'" y1="'+y.toFixed(1)+'" x2="'+(W-pR)+'" y2="'+y.toFixed(1)+'" stroke="#1d2633" stroke-width="1"/>';
+    svg+='<text x="'+(pL-6)+'" y="'+(y+3.5).toFixed(1)+'" text-anchor="end" fill="#5a697e" font-size="10" font-family="ui-monospace,monospace">'+Math.round(val)+'</text>';
+  }
+  valid.forEach((s,si)=>{
+    const d=s.pts.map((v,i)=>(i?'L':'M')+xOf(i,s.pts.length).toFixed(1)+','+yOf(v).toFixed(1)).join('');
+    if(si===0){
+      const area=d+'L'+xOf(s.pts.length-1,s.pts.length).toFixed(1)+','+(H-pB)+'L'+pL+','+(H-pB)+'Z';
+      svg+='<path d="'+area+'" fill="'+s.fill+'"/>';
+    }
+    svg+='<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
+  });
+  svg+='</svg>';
+  el.innerHTML=svg;
+}
+
+function renderOverview(){
+  if(statusData){
+    const [pc,pl]=statePillInfo(statusData.state);
+    const tp=document.getElementById('topState');
+    tp.className='pill '+pc;tp.innerHTML='<span class="dot"></span>'+esc(pl);
+    document.getElementById('topIp').textContent=statusData.vpn_ip&&statusData.vpn_ip!=='0.0.0.0'?statusData.vpn_ip:(statusData.wifi_ip||'');
+    document.getElementById('sideHost').textContent=statusData.hostname||'MicroLink node';
+    document.getElementById('sideVer').textContent=(statusData.fw_version||'—')+(statusData.fw_partition?' / '+statusData.fw_partition:'');
+
+    document.getElementById('kVpnIp').textContent=statusData.vpn_ip&&statusData.vpn_ip!=='0.0.0.0'?statusData.vpn_ip:'Not assigned';
+    document.getElementById('kVpnState').textContent=pl;
+
+    const wifiTxt=statusData.provisioning_mode?'Setup AP':(statusData.wifi_connected?(statusData.wifi_ssid||'Connected'):'Disconnected');
+    document.getElementById('kWifi').textContent=wifiTxt;
+    document.getElementById('kWifiSub').textContent=statusData.wifi_connected&&statusData.rssi!=null?
+      statusData.rssi+' dBm'+(statusData.wifi_ip?' · '+statusData.wifi_ip:''):(statusData.provisioning_mode?'192.168.4.1':'No station IP');
+
+    const reg=statusData.peer_count||0,on=statusData.peer_online_count||0,dir=statusData.peer_direct_count||0;
+    document.getElementById('kPeers').textContent=reg+(statusData.peer_slots_max?' / '+statusData.peer_slots_max:'');
+    document.getElementById('kPeersSub').textContent=on+' online, '+dir+' direct path';
+
+    document.getElementById('sFw').textContent=(statusData.fw_version||'—')+(statusData.fw_partition?' ('+statusData.fw_partition+')':'');
+    document.getElementById('sAlloc').textContent=statusData.alloc_failures!=null?statusData.alloc_failures:'—';
+    const oc=document.getElementById('ovConn');
+    if(statusData.connection==='cellular'){oc.className='pill pill-warn';oc.innerHTML='<span class="dot"></span>Cellular';}
+    else if(statusData.provisioning_mode){oc.className='pill pill-warn';oc.innerHTML='<span class="dot"></span>Setup AP';}
+    else{oc.className='pill pill-accent';oc.innerHTML='<span class="dot"></span>Wi-Fi';}
+  }
+  if(monData){
+    document.getElementById('kHeap').textContent=fmtBytes(monData.free_internal_heap!=null?monData.free_internal_heap:monData.free_heap);
+    document.getElementById('kHeapSub').textContent='Min '+fmtBytes(monData.min_internal_heap!=null?monData.min_internal_heap:monData.min_free_heap)+' · Max blk '+fmtBytes(monData.largest_free_block);
+    document.getElementById('ovUptime').textContent='Uptime '+fmtUp(monData.uptime_s);
+    document.getElementById('sWg').innerHTML=monData.wg_ready?'<span class="pill pill-ok"><span class="dot"></span>Ready</span>':'<span class="pill">Inactive</span>';
+    document.getElementById('sCoord').innerHTML=monData.coord_handshake?'<span class="pill pill-ok"><span class="dot"></span>Handshake OK</span>':'<span class="pill pill-warn">Pending</span>';
+    document.getElementById('sDerp').innerHTML=monData.derp_connected?
+      '<span class="pill pill-ok"><span class="dot"></span>Region #'+(monData.derp_home_region||'?')+'</span>':
+      '<span class="pill pill-warn">Disconnected</span>';
+    document.getElementById('sDisco').textContent=monData.disco_port?('UDP :'+monData.disco_port):'Closed';
+    document.getElementById('heapChartMeta').textContent=heapHist.length+' samples';
+    drawChart('heapChart',[
+      {pts:heapHist,color:'#3b82f6',fill:'rgba(59,130,246,.14)'},
+      {pts:minHeapHist,color:'#f59e0b',fill:'transparent'}
+    ],'KB',0);
+    if(rssiHist.length>0){
+      document.getElementById('rssiChartMeta').textContent=rssiHist[rssiHist.length-1]+' dBm';
+      drawChart('rssiChart',[{pts:rssiHist,color:'#22c55e',fill:'rgba(34,197,94,.14)'}],'dBm',-95);
+    }else{
+      document.getElementById('rssiChartMeta').textContent='No STA signal';
+      document.getElementById('rssiChart').innerHTML='<div class="chart-empty">No active Wi-Fi station RSSI</div>';
+    }
+  }
+  renderAlerts();
+}
+
+function renderDiagnostics(){
+  if(!monData)return;
+  const free=monData.free_internal_heap!=null?monData.free_internal_heap:monData.free_heap;
+  const min=monData.min_internal_heap!=null?monData.min_internal_heap:monData.min_free_heap;
+  const largest=monData.largest_free_block;
+  const frag=monData.fragmentation_pct!=null?monData.fragmentation_pct:(free>0&&largest!=null?Math.max(0,Math.round(100-largest*100/free)):0);
+  document.getElementById('dFree').textContent=fmtBytes(free);
+  document.getElementById('dMin').textContent=fmtBytes(min);
+  document.getElementById('dLargest').textContent=fmtBytes(largest);
+  document.getElementById('dAlloc').textContent=monData.alloc_failures!=null?monData.alloc_failures:'0';
+  document.getElementById('dPsram').textContent=monData.free_psram>0?fmtBytes(monData.free_psram):'Not installed';
+  document.getElementById('dFrag').textContent=frag+'%';
+  document.getElementById('dFragLbl').textContent=frag>=60?'High':frag>=35?'Moderate':'Healthy';
+  document.getElementById('dFragPct').textContent=frag+'%';
+  const bar=document.getElementById('dFragBar');
+  bar.className='meter '+(frag>=60?'err':frag>=35?'warn':'');
+  bar.firstElementChild.style.transform='scaleX('+Math.min(1,Math.max(0,frag/100))+')';
+
+  const tw=document.getElementById('taskTableWrap');
+  if(!monData.tasks||!Object.keys(monData.tasks).length){
+    tw.innerHTML='<div class="empty">Tailscale tasks are not running.</div>';
+  }else{
+    tw.innerHTML='<table><thead><tr><th>Task</th><th>State</th><th>Stack free (high-water)</th></tr></thead><tbody>'+
+      Object.entries(monData.tasks).map(([n,t])=>'<tr><td class="mono" style="color:#93c5fd">'+esc(n)+'</td><td>'+esc(t.state)+'</td><td class="mono">'+esc(t.stack_free)+' B</td></tr>').join('')+
+    '</tbody></table>';
+  }
+}
+
+function renderWifi(){
+  const p=document.getElementById('wStatusPill');
+  if(wifiState.connected){p.className='pill pill-ok';p.innerHTML='<span class="dot"></span>Connected';}
+  else if(wifiState.setup_mode){p.className='pill pill-warn';p.innerHTML='<span class="dot"></span>Setup AP';}
+  else{p.className='pill pill-err';p.innerHTML='<span class="dot"></span>Disconnected';}
+  document.getElementById('wActSsid').textContent=wifiState.active_ssid||(wifiState.setup_mode?'Setup AP':'—');
+  document.getElementById('wActIp').textContent=wifiState.active_ip||'—';
+  document.getElementById('wActRssi').innerHTML=sigHtml(wifiState.active_rssi);
+  document.getElementById('wActCh').textContent=wifiState.active_channel?'Ch '+wifiState.active_channel:'—';
+  document.getElementById('wifiDirty').style.display=wifiDirty?'inline':'none';
+
+  const list=document.getElementById('wifiSavedList');
+  if(!wifiState.networks.length){
+    list.innerHTML='<div class="empty"><strong>No saved networks</strong>Add a Wi-Fi network below or pick one from the scanner.</div>';
+    return;
+  }
+  list.innerHTML=wifiState.networks.map((w,i)=>{
+    const isAct=wifiState.active_ssid&&w.ssid===wifiState.active_ssid;
+    return '<div class="list-row">'+
+      '<div class="list-main">'+
+        '<span class="rank">#'+(i+1)+'</span>'+
+        '<div class="list-meta">'+
+          '<span class="list-title mono">'+esc(w.ssid)+(isAct?' <span class="pill pill-ok" style="margin-left:6px;padding:1px 7px;font-size:.7rem">Active</span>':'')+'</span>'+
+          '<span class="list-sub">'+(w.pass?'Password saved (masked)':'Open network')+'</span>'+
+        '</div>'+
+      '</div>'+
+      '<div class="list-actions">'+
+        (i>0?'<button class="btn btn-ghost btn-sm" title="Move up" onclick="moveWifi('+i+',-1)">&uarr;</button>':'')+
+        (i<wifiState.networks.length-1?'<button class="btn btn-ghost btn-sm" title="Move down" onclick="moveWifi('+i+',1)">&darr;</button>':'')+
+        '<button class="btn btn-ghost btn-sm" style="color:#fca5a5" title="Remove" onclick="removeWifi('+i+')">Remove</button>'+
+      '</div></div>';
+  }).join('');
+}
+
+function addWifi(){
+  const s=document.getElementById('wifiSsid').value.trim();
+  const pw=document.getElementById('wifiPass').value;
+  if(!s){toast('Enter an SSID first.','err');return;}
+  if(wifiState.networks.length>=16){toast('Maximum of 16 networks reached.','err');return;}
+  if(wifiState.networks.some(w=>w.ssid===s)){toast('This SSID is already in the list.','err');return;}
+  wifiState.networks.push({ssid:s,pass:pw});
+  document.getElementById('wifiSsid').value='';
+  document.getElementById('wifiPass').value='';
+  wifiDirty=true;renderWifi();
+  toast('Added to draft list. Click "Save changes" to persist.','');
+}
+function removeWifi(i){wifiState.networks.splice(i,1);wifiDirty=true;renderWifi();}
+function moveWifi(i,d){
+  const j=i+d;if(j<0||j>=wifiState.networks.length)return;
+  const tmp=wifiState.networks[i];wifiState.networks[i]=wifiState.networks[j];wifiState.networks[j]=tmp;
+  wifiDirty=true;renderWifi();
+}
+function confirmSaveWifi(restartAfter){
+  const msg=restartAfter?
+    'Save the Wi-Fi list and immediately restart the device? Your current connection will drop while it reconnects.':
+    'Update the saved Wi-Fi priority list? A restart is required to switch networks, and invalid credentials may drop access until fallback completes.';
+  openModal(restartAfter?'Save & restart?':'Save Wi-Fi changes?',msg,restartAfter?'Save & restart':'Save changes',restartAfter,()=>saveWifi(restartAfter));
+}
+async function saveWifi(restartAfter){
+  try{
+    const r=await api('/api/wifi',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({networks:wifiState.networks})});
+    if(!r.ok){toast('Failed to save Wi-Fi list (HTTP '+r.status+').','err');return;}
+    wifiDirty=false;toast('Wi-Fi list saved.','ok');
+    if(restartAfter){
+      await api('/api/restart',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'}).catch(()=>{});
+      toast('Device is restarting…','');
+    }else{loadWifi();}
+  }catch(e){if(e.message!=='auth')toast('Error saving Wi-Fi list.','err');}
+}
+async function scanWifi(){
+  const btn=document.getElementById('btnScan'),meta=document.getElementById('scanMeta'),box=document.getElementById('wifiScanList');
+  btn.disabled=true;btn.textContent='Scanning…';meta.textContent='Active scan in progress';
+  box.innerHTML='<div class="empty">Scanning 2.4 GHz channels…</div>';
+  try{
+    const r=await api('/api/wifi/scan');
+    if(!r.ok){meta.textContent='Scan unavailable';box.innerHTML='<div class="empty">Wi-Fi scan is currently unavailable.</div>';return;}
+    const d=await r.json();
+    const nets=(d.networks||[]).filter(n=>n.ssid).sort((a,b)=>b.rssi-a.rssi);
+    meta.textContent=nets.length+' network'+(nets.length===1?'':'s')+' found';
+    if(!nets.length){box.innerHTML='<div class="empty">No nearby networks returned.</div>';return;}
+    box.innerHTML=nets.map(n=>
+      '<div class="list-row">'+
+        '<div class="list-main"><div class="list-meta">'+
+          '<span class="list-title mono">'+esc(n.ssid)+'</span>'+
+          '<span class="list-sub">Ch '+esc(n.channel)+' · '+esc(AUTH_NAMES[n.authmode]||'Secured')+'</span>'+
+        '</div></div>'+
+        '<div class="list-actions">'+sigHtml(n.rssi)+
+          '<button class="btn btn-ghost btn-sm" data-ssid="'+esc(n.ssid)+'" onclick="pickScan(this.dataset.ssid)">Select</button>'+
+        '</div></div>'
+    ).join('');
+  }catch(e){if(e.message!=='auth'){meta.textContent='Scan failed';box.innerHTML='<div class="empty">Could not complete scan.</div>';}}
+  finally{btn.disabled=false;btn.textContent='Scan nearby';}
+}
+function pickScan(ssid){
+  document.getElementById('wifiSsid').value=ssid;
+  document.getElementById('wifiPass').focus();
+  toast('Selected "'+ssid+'". Enter its password and click Add.','');
+}
+
+function renderPeers(){
+  if(statusData){
+    const [pc,pl]=statePillInfo(statusData.state);
+    const sp=document.getElementById('tsStatePill');sp.className='pill '+pc;sp.innerHTML='<span class="dot"></span>'+esc(pl);
+  }
+  document.getElementById('tsReg').textContent=peersMeta.total_count!=null?peersMeta.total_count:'—';
+  document.getElementById('tsSlots').textContent=peersMeta.peer_slots_max?('of '+peersMeta.peer_slots_max+' slots'):'Slots';
+  document.getElementById('tsWg').textContent=peersMeta.wg_installed_count!=null?peersMeta.wg_installed_count:'—';
+  document.getElementById('tsOn').textContent=peersMeta.online_count!=null?peersMeta.online_count:'—';
+  document.getElementById('tsDir').textContent=peersMeta.direct_count!=null?peersMeta.direct_count:'—';
+
+  if(monData){
+    document.getElementById('tsDiagWg').innerHTML=monData.wg_ready?'<span class="pill pill-ok"><span class="dot"></span>Ready</span>':'<span class="pill">Inactive</span>';
+    document.getElementById('tsDiagCoord').innerHTML=monData.coord_handshake?'<span class="pill pill-ok"><span class="dot"></span>Noise complete</span>':'<span class="pill pill-warn">Pending</span>';
+    document.getElementById('tsDiagDerp').innerHTML=monData.derp_connected?'<span class="pill pill-ok"><span class="dot"></span>Connected</span>':'<span class="pill pill-warn">Disconnected</span>';
+    document.getElementById('tsDiagRegion').textContent=monData.derp_home_region?'Region #'+monData.derp_home_region:'—';
+    document.getElementById('tsDiagDerpAge').textContent=fmtAge(monData.derp_last_recv_age_s);
+    document.getElementById('tsDiagDisco').textContent=monData.disco_port?'UDP :'+monData.disco_port:'Closed';
+  }
+
+  const q=(document.getElementById('peerSearch').value||'').trim().toLowerCase();
+  const rows=peersData.filter(p=>!q||(p.hostname||'').toLowerCase().includes(q)||(p.ip||'').includes(q));
+  const wrap=document.getElementById('peerTableWrap');
+  if(!rows.length){
+    wrap.innerHTML='<div class="empty"><strong>'+(peersData.length?'No matching peers':'No peers registered')+'</strong>'+(peersData.length?'Adjust the filter query.':'Peers appear once the control plane sends a MapResponse.')+'</div>';
+    return;
+  }
+  wrap.innerHTML='<table class="peer-table"><thead><tr><th>Hostname</th><th>IP</th><th>State</th><th>Path / RTT</th><th>DERP</th><th>Last DISCO pong</th><th>Allowlist</th></tr></thead><tbody>'+
+    rows.map(p=>{
+      let badge='<span class="pill">Registered</span>';
+      if(p.direct)badge='<span class="pill pill-ok"><span class="dot"></span>Direct</span>';
+      else if(p.online)badge='<span class="pill pill-accent"><span class="dot"></span>Online (relay)</span>';
+      else if(p.wg_installed)badge='<span class="pill pill-warn">WG idle</span>';
+      const path=p.direct?('UDP direct'+(p.rtt_ms!=null?' · '+p.rtt_ms+' ms':'')):(p.endpoints?p.endpoints+' endpoint'+(p.endpoints===1?'':'s'):'No endpoints');
+      return '<tr class="hover-row">'+
+        '<td data-lbl="Hostname" style="font-weight:600;max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(p.hostname||'Unnamed peer')+'</td>'+
+        '<td data-lbl="IP" class="mono" style="color:#93c5fd">'+esc(p.ip)+'</td>'+
+        '<td data-lbl="State">'+badge+'</td>'+
+        '<td data-lbl="Path" class="mono" style="font-size:.8rem;color:var(--muted)">'+esc(path)+'</td>'+
+        '<td data-lbl="DERP" class="mono" style="color:var(--muted)">'+(p.derp_region?'#'+esc(p.derp_region):'—')+'</td>'+
+        '<td data-lbl="Last pong" class="mono" style="color:var(--muted)">'+esc(fmtAge(p.last_pong_age_s))+'</td>'+
+        '<td data-lbl="Allowlist">'+(p.allowed?'<span class="pill pill-ok">Allowed</span>':'<span class="pill pill-err">Filtered</span>')+'</td>'+
+      '</tr>';
+    }).join('')+'</tbody></table>';
+}
+
+function renderAllowed(){
+  const box=document.getElementById('allowedList');
+  document.getElementById('btnClearAllow').disabled=!allowedPeers.length;
+  if(!allowedPeers.length){
+    box.innerHTML='<div class="empty"><strong>No filter active</strong>All registered peers are allowed for DISCO probes.</div>';
+    return;
+  }
+  box.innerHTML=allowedPeers.map((p,i)=>
+    '<div class="list-row"><div class="list-main"><div class="list-meta">'+
+      '<span class="list-title mono" style="color:#93c5fd">'+esc(p.ip)+'</span>'+
+      '<span class="list-sub">'+esc(p.label||p.ip)+'</span>'+
+    '</div></div><button class="btn btn-ghost btn-sm" style="color:#fca5a5" onclick="removeAllowed('+i+')">Remove</button></div>'
+  ).join('');
+}
+async function saveAllowed(){
+  try{
+    const r=await api('/api/peers/allowed',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({peers:allowedPeers})});
+    if(!r.ok){toast('Failed to update allowlist.','err');return;}
+    toast('Allowlist updated.','ok');loadPeers();
+  }catch(e){if(e.message!=='auth')toast('Error updating allowlist.','err');}
+}
+function addAllowed(){
+  const ip=document.getElementById('addIp').value.trim();
+  const label=document.getElementById('addLabel').value.trim();
+  if(!ip){toast('Enter a Tailscale IPv4 address.','err');return;}
+  if(allowedPeers.some(p=>p.ip===ip)){toast('IP is already in the allowlist.','err');return;}
+  allowedPeers.push({ip,label:label||ip});
+  document.getElementById('addIp').value='';document.getElementById('addLabel').value='';
+  renderAllowed();saveAllowed();
+}
+function removeAllowed(i){allowedPeers.splice(i,1);renderAllowed();saveAllowed();}
+function confirmClearAllowlist(){
+  openModal('Clear DISCO allowlist?','All entries will be removed and all registered peers will become eligible for DISCO probes immediately.','Clear filter',true,async()=>{
+    try{
+      const r=await api('/api/peers/allowed',{method:'DELETE',headers:{'Content-Type':'application/json'},body:'{}'});
+      if(!r.ok){toast('Failed to clear allowlist.','err');return;}
+      allowedPeers=[];renderAllowed();loadPeers();toast('Allowlist cleared.','ok');
+    }catch(e){if(e.message!=='auth')toast('Error clearing allowlist.','err');}
+  });
+}
+
+/* Logs */
+function setLogLevel(lvl){
+  logLevel=lvl;
+  document.querySelectorAll('#logLevelChips .chip').forEach(c=>c.classList.toggle('active',c.dataset.lvl===lvl));
+  renderLogs();
+}
+function toggleLogPause(){
+  logPaused=!logPaused;
+  document.getElementById('btnLogPause').textContent=logPaused?'Resume logs':'Pause logs';
+}
+function clearLogView(){logEntries=[];renderLogs();toast('View cleared (device ring buffer unchanged).','');}
+function renderLogs(){
+  const cat=document.getElementById('logCat').value;
+  const q=(document.getElementById('logSearch').value||'').trim().toLowerCase();
+  const rows=logEntries.filter(e=>{
+    if(logLevel&&e.level!==logLevel)return false;
+    if(cat&&e.tag!==cat)return false;
+    if(q&&!(e.msg||'').toLowerCase().includes(q)&&!(e.tag||'').toLowerCase().includes(q))return false;
+    return true;
+  });
+  const box=document.getElementById('logBox');
+  if(!rows.length){
+    box.innerHTML='<div class="empty">No matching log entries in buffer.</div>';return;
+  }
+  box.innerHTML=rows.map(e=>{
+    const ts=(e.ts_ms/1000).toFixed(1)+'s';
+    return '<div class="log-row">'+
+      '<span class="log-ts">'+esc(ts)+'</span>'+
+      '<span class="log-lvl lvl-'+esc(e.level)+'">'+esc(e.level)+'</span>'+
+      '<span class="log-tag" title="'+esc(e.tag)+'">'+esc(e.tag)+'</span>'+
+      '<span class="log-msg">'+esc(e.msg)+'</span>'+
+    '</div>';
+  }).join('');
+  box.scrollTop=box.scrollHeight;
+}
+function exportDiagnostics(){
+  window.location.href='/api/diagnostics/export';
+  toast('Downloading redacted diagnostics snapshot…','ok');
+}
+
+/* API loaders */
+async function loadStatus(){
+  try{
+    const r=await api('/api/status');if(!r.ok)return;
+    statusData=await r.json();renderOverview();
+    if(curView==='tailscale')renderPeers();
+  }catch(_){}
+}
+async function loadMonitor(){
+  try{
+    const r=await api('/api/monitor');if(!r.ok)return;
+    monData=await r.json();
+    const fh=monData.free_internal_heap!=null?monData.free_internal_heap:monData.free_heap;
+    const mh=monData.min_internal_heap!=null?monData.min_internal_heap:monData.min_free_heap;
+    if(fh!=null){heapHist.push(Math.round(fh/1024));if(heapHist.length>MAX_PTS)heapHist.shift();}
+    if(mh!=null){minHeapHist.push(Math.round(mh/1024));if(minHeapHist.length>MAX_PTS)minHeapHist.shift();}
+    if(monData.rssi!=null){rssiHist.push(monData.rssi);if(rssiHist.length>MAX_PTS)rssiHist.shift();}
+    renderOverview();
+    if(curView==='diagnostics')renderDiagnostics();
+    if(curView==='tailscale')renderPeers();
+  }catch(_){}
+}
+async function loadWifi(){
+  try{
+    const r=await api('/api/wifi');if(!r.ok)return;
+    wifiState=await r.json();wifiState.networks=wifiState.networks||[];wifiDirty=false;renderWifi();
+  }catch(_){}
+}
+async function loadPeers(){
+  try{
+    const r=await api('/api/peers');if(!r.ok)return;
+    const d=await r.json();peersData=d.peers||[];peersMeta=d;renderPeers();
+  }catch(_){}
+}
+async function loadAllowed(){
+  try{
+    const r=await api('/api/peers/allowed');if(!r.ok)return;
+    const d=await r.json();allowedPeers=d.peers||[];renderAllowed();
+  }catch(_){}
+}
+async function loadLogs(){
+  if(logPaused)return;
+  try{
+    const r=await api('/api/logs?since='+logSince);if(!r.ok)return;
+    const d=await r.json();
+    const sel=document.getElementById('logCat'),cur=sel.value;
+    const known=new Set(Array.from(sel.options).map(o=>o.value));
+    (d.logs||[]).forEach(e=>{
+      if(e.seq>logSince)logSince=e.seq;
+      logEntries.push(e);
+      if(e.tag&&!known.has(e.tag)){known.add(e.tag);const o=document.createElement('option');o.value=e.tag;o.textContent=e.tag;sel.appendChild(o);}
+    });
+    if(logEntries.length>MAX_LOGS)logEntries=logEntries.slice(-MAX_LOGS);
+    sel.value=cur;
+    document.getElementById('logMeta').textContent=logEntries.length+' buffered / '+d.capacity+' capacity'+(d.dropped?' · '+d.dropped+' rotated':'');
+    renderLogs();
+  }catch(_){}
+}
+async function loadSettings(){
+  try{
+    const r=await api('/api/settings');if(!r.ok)return;
+    const d=await r.json();
+    document.getElementById('auth_key').value=d.auth_key||'';
+    document.getElementById('device_prefix').value=d.device_prefix||'';
+    document.getElementById('device_name_full').value=d.device_name_full||'';
+    document.getElementById('cellular_apn').value=d.cellular_apn||'';
+    document.getElementById('ppp_user').value=d.ppp_user||'';
+    document.getElementById('ppp_pass').value=d.ppp_pass||'';
+    document.getElementById('max_peers').value=d.max_peers>0?d.max_peers:'';
+    document.getElementById('disco_heartbeat_ms').value=d.disco_heartbeat_ms>0?d.disco_heartbeat_ms:'';
+    document.getElementById('priority_peer_ip').value=d.priority_peer_ip||'';
+    document.getElementById('ctrl_host').value=d.ctrl_host||'';
+    const f=d.debug_flags||0;
+    document.getElementById('dbg_disco').checked=!!(f&1);
+    document.getElementById('dbg_wg').checked=!!(f&2);
+    document.getElementById('dbg_derp').checked=!!(f&4);
+    document.getElementById('dbg_coord').checked=!!(f&8);
+  }catch(_){}
+}
+async function saveSettings(){
+  let df=0;
+  if(document.getElementById('dbg_disco').checked)df|=1;
+  if(document.getElementById('dbg_wg').checked)df|=2;
+  if(document.getElementById('dbg_derp').checked)df|=4;
+  if(document.getElementById('dbg_coord').checked)df|=8;
+  const body={
+    auth_key:document.getElementById('auth_key').value,
+    device_prefix:document.getElementById('device_prefix').value.trim(),
+    device_name_full:document.getElementById('device_name_full').value.trim(),
+    cellular_apn:document.getElementById('cellular_apn').value.trim(),
+    ppp_user:document.getElementById('ppp_user').value,
+    ppp_pass:document.getElementById('ppp_pass').value,
+    max_peers:parseInt(document.getElementById('max_peers').value,10)||0,
+    disco_heartbeat_ms:parseInt(document.getElementById('disco_heartbeat_ms').value,10)||0,
+    priority_peer_ip:document.getElementById('priority_peer_ip').value.trim(),
+    ctrl_host:document.getElementById('ctrl_host').value.trim(),
+    debug_flags:df
+  };
+  try{
+    const r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    if(!r.ok){toast('Save failed: '+(await r.text()),'err');return;}
+    toast('Settings saved. Restart the device to apply changes.','ok');
+  }catch(e){if(e.message!=='auth')toast('Save failed.','err');}
+}
+async function changeAdminPassword(){
+  const p=document.getElementById('newPw').value;
+  const p2=document.getElementById('newPw2').value;
+  if(p.length<12||p.length>64){toast('Password must be 12 to 64 characters.','err');return;}
+  if(p!==p2){toast('Passwords do not match.','err');return;}
+  try{
+    const r=await api('/api/admin-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:p})});
+    document.getElementById('newPw').value='';document.getElementById('newPw2').value='';
+    if(!r.ok){toast('Failed to update password.','err');return;}
+    toast('Password updated. Redirecting to sign in…','ok');
+    setTimeout(()=>location.replace('/'),1000);
+  }catch(e){if(e.message!=='auth')toast('Failed to update password.','err');}
+}
+function confirmRestart(){
+  openModal('Restart device?','Active Tailscale and Wi-Fi sessions will disconnect for a few seconds.','Restart device',true,async()=>{
+    try{await api('/api/restart',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});}catch(_){}
+    toast('Device is restarting…','');
+  });
+}
+
+function refreshCurrent(notify){
+  loadStatus();
+  if(curView==='overview'){loadMonitor();}
+  else if(curView==='wifi'){if(!wifiDirty)loadWifi();}
+  else if(curView==='tailscale'){loadPeers();loadAllowed();loadMonitor();}
+  else if(curView==='diagnostics'){loadMonitor();loadLogs();}
+  else if(curView==='settings'){loadSettings();}
+  if(notify)toast('Refreshed.','');
+}
+
+/* Init */
+const initView=(location.hash||'').replace('#','');
+if(VIEWS[initView])go(initView);
+else{loadStatus();loadMonitor();}
+setInterval(()=>{
+  if(document.hidden)return;
+  if(curView==='overview'){loadStatus();loadMonitor();}
+  else if(curView==='tailscale'){loadStatus();loadPeers();loadMonitor();}
+  else if(curView==='diagnostics'){loadMonitor();loadLogs();}
+  else{loadStatus();}
+},5000);
+</script>
+</body>
+</html>

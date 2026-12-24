@@ -1,0 +1,45 @@
+menu "MicroLink-CYD"
+
+choice CYD_LCD_CONTROLLER
+    prompt "CYD display controller"
+    default CYD_LCD_ILI9341
+    help
+        CYD revisions ship with different display controllers. Select the
+        controller printed on the LCD flex or board documentation.
+
+config CYD_LCD_ILI9341
+    bool "ILI9341"
+config CYD_LCD_ST7789
+    bool "ST7789"
+endchoice
+
+config CYD_DISPLAY_ROTATION
+    int "Display rotation (0, 1, 2, 3)"
+    range 0 3
+    default 1
+
+config CYD_PANEL_DIAGNOSTIC
+    bool "Render display calibration pattern"
+    default y
+    help
+        Show orientation, color, and partial-refresh markers during panel bring-up.
+
+config CYD_DISABLE_NETWORK
+    bool "Disable Wi-Fi/VPN for display and touch diagnostics"
+    default n
+    help
+        Keep networking off while validating the panel and touch controller.
+
+config CYD_TOUCH_SWAP_XY
+    bool "Swap touch axes"
+    default y
+
+config CYD_TOUCH_MIRROR_X
+    bool "Mirror touch X"
+    default n
+
+config CYD_TOUCH_MIRROR_Y
+    bool "Mirror touch Y"
+    default y
+
+endmenu
